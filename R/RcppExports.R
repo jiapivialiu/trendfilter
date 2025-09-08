@@ -9,12 +9,12 @@ configure_denseD_test <- function(x, k) {
     .Call(`_trendfilter_configure_denseD_test`, x, k)
 }
 
-linear_single_solve_test <- function(linear_solver, y, weights, x, rho, adj_mean) {
-    .Call(`_trendfilter_linear_single_solve_test`, linear_solver, y, weights, x, rho, adj_mean)
+linear_single_solve_test <- function(path_id, per_row, y, weights, n_row, by_row, k, x_lat, x_long, rho, adj_mean) {
+    .Call(`_trendfilter_linear_single_solve_test`, path_id, per_row, y, weights, n_row, by_row, k, x_lat, x_long, rho, adj_mean)
 }
 
-admm_lambda_seq <- function(x, y, weights, k, lambda, nlambda = 50L, lambda_max = -1.0, lambda_min = -1.0, lambda_min_ratio = 1e-5, max_iter = 200L, rho_scale = 1.0, tol = 1e-5, linear_solver = 2L, space_tolerance_ratio = -1.0) {
-    .Call(`_trendfilter_admm_lambda_seq`, x, y, weights, k, lambda, nlambda, lambda_max, lambda_min, lambda_min_ratio, max_iter, rho_scale, tol, linear_solver, space_tolerance_ratio)
+admm_lambda_out <- function(y, x_lat, x_long, n_cols, n_rows, weights, k, lambda, max_iter, rho_scale, tol, space_tolerance_ratio, by_row) {
+    .Call(`_trendfilter_admm_lambda_out`, y, x_lat, x_long, n_cols, n_rows, weights, k, lambda, max_iter, rho_scale, tol, space_tolerance_ratio, by_row)
 }
 
 rcpp_tvd <- function(y, lambda) {

@@ -6,29 +6,18 @@
 \usage{
 trendfilter(
   y,
-  x = seq_along(y),
-  weights = rep(1, n),
+  n_rows,
+  x_lat = NULL,
+  x_long = NULL,
+  weights = NULL,
   k = 3L,
-  family = c("gaussian", "logistic", "poisson"),
-  method = c("admm", "pdip", "hybrid"),
+  family = "gaussian",
   lambda = NULL,
-  nlambda = 50L,
-  lambda_max = NULL,
-  lambda_min = NULL,
-  lambda_min_ratio = 1e-05,
-  standardize = TRUE,
   control = trendfilter_control_list()
 )
 }
 \arguments{
-\item{y}{vector of observations of length \code{n}}
-
-\item{x}{vector of positions at which the \code{y} have been observed, defaults
-to \code{1:n}. These should be in increasing order, but will be sorted if
-necessary.}
-
-\item{weights}{vector of weights for the observations, defaults to \code{rep(1, n)}.
-Note that internally, these are rescaled to sum to 1.}
+\item{y}{vector/array of observations of length \code{n}}
 
 \item{k}{Integer. Degree of the piecewise polynomial curve to be
 estimated. For example, \code{k = 0} corresponds to a piecewise constant
@@ -48,8 +37,6 @@ options passed as strings. So for example, \code{family = "gaussian"} and
 \code{family = gaussian()} will produce the same results, but the first
 will be much faster.character.}
 
-\item{method}{Character. Specifies the estimation algorithm to use.}
-
 \item{lambda}{Vector. A user supplied sequence of tuning parameters which
 determines the balance between data fidelity and smoothness of the
 estimated curve; larger \code{lambda} results in a smoother estimate. The
@@ -60,6 +47,17 @@ this behaviour. It is likely better to supply a
 decreasing sequence of \code{lambda} values than a single (small) value. If
 supplied, the user-defined \code{lambda} sequence is automatically sorted in
 decreasing order.}
+
+\item{control}{A list of control parameters for the estimation algorithm.
+See the constructor \code{\link[=trendfilter_control_list]{trendfilter_control_list()}}.}
+
+\item{x}{vector/array of positions at which the \code{y} have been observed. These
+should be in increasing order, but will be sorted if necessary.}
+
+\item{w}{vector of weights for the observations, defaults to \code{rep(1, n)}.
+Note that internally, these are rescaled to sum to 1.}
+
+\item{method}{Character. Specifies the estimation algorithm to use.}
 
 \item{nlambda}{Integer. Number of lambda values to use in the sequence.}
 
@@ -77,8 +75,16 @@ sequence.}
 by its mean and standard deviation (and the operation inverted for \code{theta}
 internally). This can significantly speed convergence of the algorithm.}
 
-\item{control}{A list of control parameters for the estimation algorithm.
-See the constructor \code{\link[=trendfilter_control_list]{trendfilter_control_list()}}.}
+\item{coords}{Optional specification of 2D spatial locations (latitude and
+longitude) for the observations. Supply either a list with elements
+\code{lat} and \code{lon}, each numeric vectors of length \code{n}, or a matrix /
+data.frame with at least two numeric columns (the first taken as latitude
+and the second as longitude). When provided, \code{y} is assumed to be observed
+on a (possibly irregular) grid in 2D. The current implementation stores
+the grid metadata (sorted lexicographically by \verb{(lat, lon)}) in the
+returned object (\verb{$grid}) but still fits a 1D trend filter along the
+lexicographic ordering. (True 2D spatial smoothing would require a
+different penalty operator and is not yet implemented.)}
 }
 \value{
 An object with S3 class \code{trendfilter}. Among the list components:

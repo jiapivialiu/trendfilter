@@ -28,54 +28,58 @@ BEGIN_RCPP
 END_RCPP
 }
 // configure_denseD_test
-Rcpp::List configure_denseD_test(Rcpp::NumericVector x, int k);
+Rcpp::List configure_denseD_test(Eigen::VectorXd x, int k);
 RcppExport SEXP _trendfilter_configure_denseD_test(SEXP xSEXP, SEXP kSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Eigen::VectorXd >::type x(xSEXP);
     Rcpp::traits::input_parameter< int >::type k(kSEXP);
     rcpp_result_gen = Rcpp::wrap(configure_denseD_test(x, k));
     return rcpp_result_gen;
 END_RCPP
 }
 // linear_single_solve_test
-Eigen::VectorXd linear_single_solve_test(int linear_solver, const Eigen::VectorXd y, const Eigen::ArrayXd weights, const Rcpp::NumericVector x, double rho, const Eigen::VectorXd adj_mean);
-RcppExport SEXP _trendfilter_linear_single_solve_test(SEXP linear_solverSEXP, SEXP ySEXP, SEXP weightsSEXP, SEXP xSEXP, SEXP rhoSEXP, SEXP adj_meanSEXP) {
+Eigen::VectorXd linear_single_solve_test(int path_id, bool per_row, const Eigen::VectorXd y, const Eigen::ArrayXd weights, int n_row, int by_row, int k, const Eigen::VectorXd x_lat, const Eigen::VectorXd x_long, double rho, const Eigen::VectorXd adj_mean);
+RcppExport SEXP _trendfilter_linear_single_solve_test(SEXP path_idSEXP, SEXP per_rowSEXP, SEXP ySEXP, SEXP weightsSEXP, SEXP n_rowSEXP, SEXP by_rowSEXP, SEXP kSEXP, SEXP x_latSEXP, SEXP x_longSEXP, SEXP rhoSEXP, SEXP adj_meanSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< int >::type linear_solver(linear_solverSEXP);
+    Rcpp::traits::input_parameter< int >::type path_id(path_idSEXP);
+    Rcpp::traits::input_parameter< bool >::type per_row(per_rowSEXP);
     Rcpp::traits::input_parameter< const Eigen::VectorXd >::type y(ySEXP);
     Rcpp::traits::input_parameter< const Eigen::ArrayXd >::type weights(weightsSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type n_row(n_rowSEXP);
+    Rcpp::traits::input_parameter< int >::type by_row(by_rowSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    Rcpp::traits::input_parameter< const Eigen::VectorXd >::type x_lat(x_latSEXP);
+    Rcpp::traits::input_parameter< const Eigen::VectorXd >::type x_long(x_longSEXP);
     Rcpp::traits::input_parameter< double >::type rho(rhoSEXP);
     Rcpp::traits::input_parameter< const Eigen::VectorXd >::type adj_mean(adj_meanSEXP);
-    rcpp_result_gen = Rcpp::wrap(linear_single_solve_test(linear_solver, y, weights, x, rho, adj_mean));
+    rcpp_result_gen = Rcpp::wrap(linear_single_solve_test(path_id, per_row, y, weights, n_row, by_row, k, x_lat, x_long, rho, adj_mean));
     return rcpp_result_gen;
 END_RCPP
 }
-// admm_lambda_seq
-Rcpp::List admm_lambda_seq(NumericVector x, Eigen::VectorXd const y, Eigen::ArrayXd const weights, int k, Eigen::VectorXd lambda, int nlambda, double lambda_max, double lambda_min, double lambda_min_ratio, int max_iter, double rho_scale, double tol, int linear_solver, double space_tolerance_ratio);
-RcppExport SEXP _trendfilter_admm_lambda_seq(SEXP xSEXP, SEXP ySEXP, SEXP weightsSEXP, SEXP kSEXP, SEXP lambdaSEXP, SEXP nlambdaSEXP, SEXP lambda_maxSEXP, SEXP lambda_minSEXP, SEXP lambda_min_ratioSEXP, SEXP max_iterSEXP, SEXP rho_scaleSEXP, SEXP tolSEXP, SEXP linear_solverSEXP, SEXP space_tolerance_ratioSEXP) {
+// admm_lambda_out
+Rcpp::List admm_lambda_out(Eigen::VectorXd const y, Eigen::VectorXd x_lat, Eigen::VectorXd x_long, int n_cols, int n_rows, Eigen::VectorXd const weights, int k, double lambda, int max_iter, double rho_scale, double tol, double space_tolerance_ratio, bool by_row);
+RcppExport SEXP _trendfilter_admm_lambda_out(SEXP ySEXP, SEXP x_latSEXP, SEXP x_longSEXP, SEXP n_colsSEXP, SEXP n_rowsSEXP, SEXP weightsSEXP, SEXP kSEXP, SEXP lambdaSEXP, SEXP max_iterSEXP, SEXP rho_scaleSEXP, SEXP tolSEXP, SEXP space_tolerance_ratioSEXP, SEXP by_rowSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericVector >::type x(xSEXP);
     Rcpp::traits::input_parameter< Eigen::VectorXd const >::type y(ySEXP);
-    Rcpp::traits::input_parameter< Eigen::ArrayXd const >::type weights(weightsSEXP);
+    Rcpp::traits::input_parameter< Eigen::VectorXd >::type x_lat(x_latSEXP);
+    Rcpp::traits::input_parameter< Eigen::VectorXd >::type x_long(x_longSEXP);
+    Rcpp::traits::input_parameter< int >::type n_cols(n_colsSEXP);
+    Rcpp::traits::input_parameter< int >::type n_rows(n_rowsSEXP);
+    Rcpp::traits::input_parameter< Eigen::VectorXd const >::type weights(weightsSEXP);
     Rcpp::traits::input_parameter< int >::type k(kSEXP);
-    Rcpp::traits::input_parameter< Eigen::VectorXd >::type lambda(lambdaSEXP);
-    Rcpp::traits::input_parameter< int >::type nlambda(nlambdaSEXP);
-    Rcpp::traits::input_parameter< double >::type lambda_max(lambda_maxSEXP);
-    Rcpp::traits::input_parameter< double >::type lambda_min(lambda_minSEXP);
-    Rcpp::traits::input_parameter< double >::type lambda_min_ratio(lambda_min_ratioSEXP);
+    Rcpp::traits::input_parameter< double >::type lambda(lambdaSEXP);
     Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
     Rcpp::traits::input_parameter< double >::type rho_scale(rho_scaleSEXP);
     Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
-    Rcpp::traits::input_parameter< int >::type linear_solver(linear_solverSEXP);
     Rcpp::traits::input_parameter< double >::type space_tolerance_ratio(space_tolerance_ratioSEXP);
-    rcpp_result_gen = Rcpp::wrap(admm_lambda_seq(x, y, weights, k, lambda, nlambda, lambda_max, lambda_min, lambda_min_ratio, max_iter, rho_scale, tol, linear_solver, space_tolerance_ratio));
+    Rcpp::traits::input_parameter< bool >::type by_row(by_rowSEXP);
+    rcpp_result_gen = Rcpp::wrap(admm_lambda_out(y, x_lat, x_long, n_cols, n_rows, weights, k, lambda, max_iter, rho_scale, tol, space_tolerance_ratio, by_row));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -196,12 +200,12 @@ BEGIN_RCPP
 END_RCPP
 }
 // is_equal_space
-bool is_equal_space(Rcpp::NumericVector x, double space_tolerance_ratio);
+bool is_equal_space(Eigen::VectorXd x, double space_tolerance_ratio);
 RcppExport SEXP _trendfilter_is_equal_space(SEXP xSEXP, SEXP space_tolerance_ratioSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Eigen::VectorXd >::type x(xSEXP);
     Rcpp::traits::input_parameter< double >::type space_tolerance_ratio(space_tolerance_ratioSEXP);
     rcpp_result_gen = Rcpp::wrap(is_equal_space(x, space_tolerance_ratio));
     return rcpp_result_gen;
@@ -227,8 +231,8 @@ RcppExport SEXP _trendfilter_RcppExport_registerCCallable() {
 static const R_CallMethodDef CallEntries[] = {
     {"_trendfilter_smat_to_mat", (DL_FUNC) &_trendfilter_smat_to_mat, 3},
     {"_trendfilter_configure_denseD_test", (DL_FUNC) &_trendfilter_configure_denseD_test, 2},
-    {"_trendfilter_linear_single_solve_test", (DL_FUNC) &_trendfilter_linear_single_solve_test, 6},
-    {"_trendfilter_admm_lambda_seq", (DL_FUNC) &_trendfilter_admm_lambda_seq, 14},
+    {"_trendfilter_linear_single_solve_test", (DL_FUNC) &_trendfilter_linear_single_solve_test, 11},
+    {"_trendfilter_admm_lambda_out", (DL_FUNC) &_trendfilter_admm_lambda_out, 13},
     {"_trendfilter_rcpp_tvd", (DL_FUNC) &_trendfilter_rcpp_tvd, 2},
     {"_trendfilter_get_dk_mat", (DL_FUNC) &_trendfilter_get_dk_mat, 3},
     {"_trendfilter_get_penalty_mat", (DL_FUNC) &_trendfilter_get_penalty_mat, 2},

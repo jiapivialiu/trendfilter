@@ -16,14 +16,10 @@ cv_trendfilter(
 )
 }
 \arguments{
-\item{y}{vector of observations of length \code{n}}
+\item{y}{vector/array of observations of length \code{n}}
 
-\item{x}{vector of positions at which the \code{y} have been observed, defaults
-to \code{1:n}. These should be in increasing order, but will be sorted if
-necessary.}
-
-\item{weights}{vector of weights for the observations, defaults to \code{rep(1, n)}.
-Note that internally, these are rescaled to sum to 1.}
+\item{x}{vector/array of positions at which the \code{y} have been observed. These
+should be in increasing order, but will be sorted if necessary.}
 
 \item{k}{Integer. Degree of the piecewise polynomial curve to be
 estimated. For example, \code{k = 0} corresponds to a piecewise constant

@@ -1,8 +1,6 @@
 #ifndef LINEARSYSTEM_H
 #define LINEARSYSTEM_H
 
-typedef Eigen::COLAMDOrdering<int> Ord;
-
 // [[Rcpp::depends(RcppEigen)]]
 
 /**
@@ -13,33 +11,22 @@ typedef Eigen::COLAMDOrdering<int> Ord;
  * update allows a single ADMM routine to be written (rather than
  * several separate routines, one for each solver).
  *
- * @param solver = 0 (`trigiag`), 1 (`sparse_qr`), 2 (`kf`)
  */
 class LinearSystem {
   public:
-    void construct(const Eigen::VectorXd&, const Eigen::ArrayXd&, int, double, 
-        const Eigen::SparseMatrix<double>&, const Eigen::MatrixXd&, const Eigen::VectorXd&, int);
-    void compute(int);
-    std::tuple<Eigen::VectorXd,int> solve(const Eigen::VectorXd&, const Eigen::ArrayXd&, 
-        const Eigen::VectorXd&, int, Rcpp::NumericVector, double, const Eigen::MatrixXd&, 
-        const Eigen::VectorXd&, int, bool);
+    void construct(const Eigen::VectorXd&, int, bool, int, bool, const Eigen::ArrayXd&, 
+        const Eigen::VectorXd&, const Eigen::VectorXd&, int, double, double);
+    Eigen::VectorXd solve(const Eigen::VectorXd&);
     void kf_init(int, int, double, const Eigen::MatrixXd&, const Eigen::VectorXd&);
-    void kf_iter(const Eigen::VectorXd&, const Eigen::ArrayXd&, const Eigen::VectorXd&, 
-        const Eigen::MatrixXd&, const Eigen::VectorXd&, bool);
+    void kf_iter(const Eigen::VectorXd&, Eigen::VectorXd&);
   private:
-    // tridiag
-    Eigen::VectorXd a, b, c, cp;
-    Eigen::VectorXd wy;
-    // sparse_qr
-    Eigen::SparseQR<Eigen::SparseMatrix<double>, Ord> qr;
-    Eigen::SparseMatrix<double> A;
-    // kf: 
     int d, rankp;
     double vt_b, Ft_b, Finf_b;
-    Eigen::VectorXd RQR, a1, vt, Ft, Finf, Kt_b, Kinf_b, r,  r1, rtmp, sol;
+    Eigen::VectorXd RQR, a1, vt, Ft, Finf, Kt_b, Kinf_b, r,  r1, rtmp;
     Eigen::MatrixXd T, at, P1, Pt, P1inf, Pinf, Kt, Kinf, L0, L1, Ptemp;
-    // cholesky
-    Eigen::SimplicialLDLT<Eigen::SparseMatrix<double>> cholesky;
+    Eigen::VectorXd y_seg, w_seg, s_seq;
+    Eigen::MatrixXd Dseq;
+    bool equal_space = false;
 };
 
 #endif

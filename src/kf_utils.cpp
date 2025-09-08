@@ -55,8 +55,10 @@ Eigen::MatrixXd smat_to_mat(const Eigen::SparseMatrix<double>& sparseMat, int k,
   return denseMat;
 }
 
-void configure_denseD(Rcpp::NumericVector x, Eigen::MatrixXd& denseD, Eigen::VectorXd& s_seq, Eigen::SparseMatrix<double>& dk_mat, int k, bool equal_space) {
+void configure_denseD(Eigen::VectorXd& x, Eigen::MatrixXd& denseD, Eigen::VectorXd& s_seq,
+      int k, bool equal_space) {
     int n = x.size();
+    Eigen::SparseMatrix<double> dk_mat = get_dk_mat(k, Rcpp::wrap(x), false);
     // First, construct denseD with only nonzero entries from sparse matrix `dk_mat`:
     denseD = smat_to_mat(dk_mat, k, equal_space);
     // ideally, construct `denseD` directly without computing and transforming the sparse matrix: 
@@ -83,15 +85,15 @@ void configure_denseD(Rcpp::NumericVector x, Eigen::MatrixXd& denseD, Eigen::Vec
 }
 
 // [[Rcpp::export]]
-Rcpp::List configure_denseD_test(Rcpp::NumericVector x, int k) {
-    SparseMatrix<double> dk_mat = get_dk_mat(k, x, false);
+Rcpp::List configure_denseD_test(Eigen::VectorXd x, int k) {
     int n = x.size();
     bool equal_space = is_equal_space(x, 0.1);
     MatrixXd denseD = MatrixXd::Zero(n, k + 1);
     VectorXd s_seq = equal_space ? VectorXd::Zero(1) : VectorXd::Zero(n);
   
-    configure_denseD(x, denseD, s_seq, dk_mat, k, equal_space);
-    
+    configure_denseD(x, denseD, s_seq, k, equal_space);
+    Eigen::SparseMatrix<double> dk_mat = get_dk_mat(k, Rcpp::wrap(x), false);
+
     return Rcpp::List::create(Rcpp::Named("Dk") = dk_mat, Rcpp::Named("s_seq") = s_seq, Rcpp::Named("dense_D") = denseD);
 }
 

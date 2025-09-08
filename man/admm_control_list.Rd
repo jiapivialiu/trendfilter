@@ -8,7 +8,7 @@ admm_control_list(
   max_iter = 10000,
   rho_scale = 1,
   tolerance = 1e-04,
-  linear_solver = c("kalman_filter", "sparse_qr"),
+  linear_solver = c("kalman_filter", "sparse_qr", "cholesky"),
   space_tolerance_ratio = sqrt(.Machine$double.eps),
   ...
 )

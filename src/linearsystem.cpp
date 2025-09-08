@@ -22,106 +22,50 @@ using Eigen::VectorXd;
 using Eigen::MatrixXd;
 using Eigen::Map;
 
-void LinearSystem::construct(const Eigen::VectorXd& y, const Eigen::ArrayXd& weights, 
-    int k, double rho, const Eigen::SparseMatrix<double>& dk_mat_sq, 
-    const Eigen::MatrixXd& Dseq, const Eigen::VectorXd& s_seq, int solver) {
-  switch(solver) {
-    case 1: {
-      wy = (y.array() * weights).matrix();
-      // Form Gram matrix and set up linear system for theta update
-      A = rho * dk_mat_sq;
-      A.diagonal().array() += weights;
-      A.makeCompressed();
-      break;
-    }
-    case 2: {
-      int n = y.size();
-      LinearSystem::kf_init(n, k, rho, Dseq, s_seq);
-      break;
-    }
-    case 3: {
-      wy = (y.array() * weights).matrix();
-      A = rho * dk_mat_sq;
-      A.diagonal().array() += weights;
-      A.makeCompressed();
-      break;
-    }
-  } 
-}
+// only consider KF as the linear system solver
+void LinearSystem::construct(const Eigen::VectorXd& y, int n_row, 
+    bool by_row, int path_id, bool per_row,
+    const Eigen::ArrayXd& weights, const Eigen::VectorXd& x_lat, 
+    const Eigen::VectorXd& x_long, int k, double rho, 
+    double space_tolerance_ratio) {
+  // Construct the index vector for the segment
+  int n_col = y.size() / n_row;
+  int n = per_row ? n_col : n_row;
 
-void LinearSystem::compute(int solver) {
-  switch(solver) {
-    case 1: {
-      // Setting the pivot threshold to be negative forces SparseQR to be
-      // maximally conservative in dropping columns, which is important when
-      // the Gram matrix is ill-conditioned (which often is the case for
-      // unequally spaced inputs.
-      qr.setPivotThreshold(-1.0);
-      qr.compute(A);
-      break;
+  // Initialize y_seg, w_seg, x_seg
+  y_seg = VectorXd::Zero(n);
+  w_seg = VectorXd::Zero(n);
+  VectorXd x_seg = VectorXd::Zero(n);
+
+  // Extract the segment of signals, weights, and locations according to idx
+  for (int i = 0; i < n; i++) {
+    int idc = per_row ? path_id * n_row + i : path_id + i * n_row;
+    if (idc < 0 || idc >= n_col * n_row) {
+      throw std::invalid_argument("Index out of bounds.");
     }
-    case 2:
-      break;
-    case 3: {
-      cholesky.compute(A);
-      break;
-    }
+    y_seg(i) = y(idc);
+    w_seg(i) = weights(idc);
+    x_seg(i) = per_row ? x_long(idc) : x_lat(idc);
   }
-}
-
-std::tuple<VectorXd,int> LinearSystem::solve(const Eigen::VectorXd& y, 
-    const Eigen::ArrayXd& weights, const Eigen::VectorXd& adj_mean, int k, 
-    Rcpp::NumericVector x, double rho, const Eigen::MatrixXd& Dseq, 
-    const Eigen::VectorXd& s_seq, int solver, bool equal_space) {
-  int info = 0;
-  switch(solver) {
-    case 1: {
-      VectorXd v = wy + rho * Dktv(adj_mean, k, x);
-      sol = qr.solve(v);
-      info = int(qr.info());
-      break;
-    }
-    case 2: {
-      LinearSystem::kf_iter(y, weights, adj_mean, Dseq, s_seq, equal_space);
-      break;
-    }
-    case 3: {
-      VectorXd v = wy + rho * Dktv(adj_mean, k, x);
-      sol = cholesky.solve(v);
-      info = int(cholesky.info());
-      break;
-    }
-  }
-  return std::make_tuple(sol, info);
-}
-
-// [[Rcpp::export]]
-Eigen::VectorXd linear_single_solve_test(int linear_solver, const Eigen::VectorXd y, 
-    const Eigen::ArrayXd weights, const Rcpp::NumericVector x, double rho, 
-    const Eigen::VectorXd adj_mean) {
-  int n = y.size();
-  int k = n - adj_mean.size();
-  SparseMatrix<double> dk_mat = get_dk_mat(k, x, false);
-  SparseMatrix<double> dk_mat_sq = dk_mat.transpose() * dk_mat;
+  
+  // Construct transition matrix-related---`denseD`, `s_seq`---for this segment
   // check if `x` is equally spaced
-  bool equal_space = false;
-  // configure `denseD` if using Kalman filter
-  MatrixXd denseD;
-  VectorXd s_seq;
-  if (linear_solver == 2) {
-    equal_space = is_equal_space(x, std::sqrt(Eigen::NumTraits<double>::epsilon()));
-    denseD = MatrixXd::Zero(n - k, k + 1);
-    s_seq = equal_space ? VectorXd::Zero(1) : VectorXd::Zero(n);
-    configure_denseD(x, denseD, s_seq, dk_mat, k, equal_space);
-  }
+  equal_space = is_equal_space(x_seg, space_tolerance_ratio < 0 ? std::sqrt(
+      Eigen::NumTraits<double>::epsilon()) : space_tolerance_ratio);
+  // initialize with the size of nonzero values in `dk_mat`
+  Dseq = MatrixXd::Zero(n - k, k + 1);
+  s_seq = equal_space ? VectorXd::Zero(1) : VectorXd::Zero(n);
+  configure_denseD(x_seg, Dseq, s_seq, k, equal_space);
 
-  VectorXd sol = VectorXd::Zero(n);
-  LinearSystem linear_system;
-  int info = 0;
-  linear_system.construct(y, weights, k, rho, dk_mat_sq, denseD, s_seq, linear_solver);
-  linear_system.compute(linear_solver);
-  std::tie(sol, info) = linear_system.solve(y, weights, adj_mean, k, x, rho, denseD, 
-    s_seq, linear_solver, equal_space);
+  LinearSystem::kf_init(n, k, rho, Dseq, s_seq);
+}
+
+// test the `LinearSystem::construct` function
+
+
+Eigen::VectorXd LinearSystem::solve(const Eigen::VectorXd& adj_mean) {
+  Eigen::VectorXd sol;
+  LinearSystem::kf_iter(adj_mean, sol);
   return sol;
 }
 
@@ -163,10 +107,8 @@ void LinearSystem::kf_init(int n, int k, double rho, const Eigen::MatrixXd& Dseq
   Ptemp = MatrixXd::Zero(k, k);
 }
 
-void LinearSystem::kf_iter(const Eigen::VectorXd& y, const Eigen::ArrayXd& w, 
-    const Eigen::VectorXd& c, const Eigen::MatrixXd& Dseq, 
-    const Eigen::VectorXd& s_seq, bool equal_space) {
-  int n = y.size();
+void LinearSystem::kf_iter(const Eigen::VectorXd& c, Eigen::VectorXd& sol) {
+  int n = y_seg.size();
   int k = a1.size();
   sol = VectorXd::Zero(n);
   // initialize or reset iterator
@@ -180,7 +122,7 @@ void LinearSystem::kf_iter(const Eigen::VectorXd& y, const Eigen::ArrayXd& w,
   P1inf = MatrixXd::Identity(k, k);
   Pinf.col(0) = Map<Eigen::VectorXd>(P1inf.data(), k * k);
   while (rankp > 0 && d < n) {
-    df1step(y(d), 1, 1 / w(d), T, rqr, a1, P1, P1inf, rankp, vt_b, Ft_b,
+    df1step(y_seg(d), 1, 1 / w_seg(d), T, rqr, a1, P1, P1inf, rankp, vt_b, Ft_b,
             Finf_b, Kt_b, Kinf_b);
     at.col(d + 1) = a1;
     vt(d) = vt_b;
@@ -195,7 +137,7 @@ void LinearSystem::kf_iter(const Eigen::VectorXd& y, const Eigen::ArrayXd& w,
   for (int i = d; i < n; i++) {
     if (!equal_space) 
         rqr = RQR(i - d);
-    f1step(y(i), c(i - d) / s, 1, 1 / w(i), T, rqr, a1, P1,
+    f1step(y_seg(i), c(i - d) / s, 1, 1 / w_seg(i), T, rqr, a1, P1,
            vt_b, Ft_b, Kt_b); 
     vt(i) = vt_b;
     Ft(i) = Ft_b;
@@ -245,4 +187,19 @@ void LinearSystem::kf_iter(const Eigen::VectorXd& y, const Eigen::ArrayXd& w,
       }
     }
   }
+}
+
+// [[Rcpp::export]]
+Eigen::VectorXd linear_single_solve_test(int path_id, bool per_row,
+    const Eigen::VectorXd y, const Eigen::ArrayXd weights, 
+    int n_row, int by_row, int k,
+    const Eigen::VectorXd x_lat, const Eigen::VectorXd x_long, 
+    double rho, const Eigen::VectorXd adj_mean) {
+  
+  LinearSystem linear_system;
+  linear_system.construct(y, n_row, by_row, path_id, per_row, weights, x_lat, x_long, k, rho, -1.0);
+  Rcpp::Rcout << "Linear system constructed\n";
+  VectorXd sol = linear_system.solve(adj_mean);
+  Rcpp::Rcout << "Linear system solved\n";
+  return sol;
 }

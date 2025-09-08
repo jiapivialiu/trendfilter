@@ -42,7 +42,7 @@ Eigen::VectorXd get_lambda_seq_r(Eigen::VectorXd lambda, double lambda_max,
 
 int calc_degrees_of_freedom(Eigen::VectorXd const &v, int k, double tol = 1e-8);
 
-bool is_equal_space(Rcpp::NumericVector x, double space_tolerance_ratio);
+bool is_equal_space(Eigen::VectorXd x, double space_tolerance_ratio);
 
 
 // Workarounds for interfacing with dspline / tvdenoising
