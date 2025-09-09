@@ -28,5 +28,10 @@ class LinearSystem {
     Eigen::MatrixXd Dseq;
     bool equal_space = false;
 };
+Eigen::VectorXd linear_single_solve_test(int path_id, bool per_row,
+    const Eigen::VectorXd y, const Eigen::ArrayXd weights, 
+    int n_row, int by_row, int k,
+    const Eigen::VectorXd x_lat, const Eigen::VectorXd x_long, 
+    double rho, const Eigen::VectorXd adj_mean);
 
 #endif

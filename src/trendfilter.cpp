@@ -68,90 +68,88 @@ VectorXd init_u(const VectorXd& residual, const NumericVector& xd, int k,
 
 void admm_single_lambda(int n, const Eigen::VectorXd& y, 
   const Eigen::VectorXd& x_lat, const Eigen::VectorXd& x_long, double space_tolerance_ratio,
-  int m1, int m2, const Eigen::VectorXd& weights, int k, int& iter, int byrow,
-  Eigen::VectorXd theta, double lam, double rho, 
+  int n_cols, int n_rows, const Eigen::VectorXd& weights, int k, int& iter, int byrow,
+  Eigen::VectorXd& theta, double lam, double rho, 
   int max_iter, double tol) {
   // Initialize internals; same k for all paths
   //VectorXd wy = (y*weights).matrix();
-  double rr1 = INT8_MAX, rr2 = INT8_MAX, ss1 = INT8_MAX, ss2 = INT8_MAX, ss3 = INT8_MAX;
+  double rr1 = 0, rr2 = 0, ss1 = 0, ss2 = 0, ss3 = 0;
   
-  MatrixXd z1_mat = MatrixXd::Zero(m2 - k, m1);
-  MatrixXd z2_mat = MatrixXd::Zero(m1 - k, m2);
-  VectorXd theta2 = VectorXd::Zero(n);
-  MatrixXd theta2_mat = MatrixXd::Zero(m1, m2);
-  MatrixXd Dth1_tmp = MatrixXd::Zero(m2 - k, m1);
-  MatrixXd Dth2_tmp = MatrixXd::Zero(m1 - k, m2);
-  MatrixXd u1_mat = MatrixXd::Zero(m2 - k, m1); // for equality constraint: z1=D*theta
-  MatrixXd u2_mat = MatrixXd::Zero(m1 - k, m2); // z2=D*theta2
-  VectorXd u3 = VectorXd::Zero(n); //theta=theta2
-  
+  MatrixXd Dth1_tmp = MatrixXd::Zero(n_rows - k, n_cols);
+  MatrixXd z1_mat = MatrixXd::Zero(n_rows - k, n_cols); // each col: for each col in data
+  MatrixXd u1_mat = MatrixXd::Zero(n_rows - k, n_cols); // for equality constraint: z1=D*theta
   MatrixXd z1_mat_old(z1_mat);
-  MatrixXd z2_mat_old(z2_mat);
-  MatrixXd theta2_old(theta2);
+  //MatrixXd u1_mat_old(u1_mat);
+  
+  VectorXd theta2 = VectorXd::Zero(n);
+  MatrixXd theta2_mat = MatrixXd::Zero(n_cols, n_rows); // for each row in data
+  VectorXd u3 = VectorXd::Zero(n); //theta=theta2
+  //VectorXd theta2_old(theta2);
   MatrixXd theta2_mat_old(theta2_mat);
-  MatrixXd u1_mat_old(u1_mat);
-  MatrixXd u2_mat_old(u2_mat);
-  VectorXd u3_old(u3);
+  //VectorXd u3_old(u3);
+
+  MatrixXd Dth2_tmp = MatrixXd::Zero(n_cols - k, n_rows);
+  MatrixXd z2_mat = MatrixXd::Zero(n_cols - k, n_rows); // each col: for each row in data
+  MatrixXd u2_mat = MatrixXd::Zero(n_cols - k, n_rows); // z2=D*theta2
+  MatrixXd z2_mat_old(z2_mat);
+  //MatrixXd u2_mat_old(u2_mat);
 
   // Perform ADMM updates 
   iter = 0;
-  Rcpp::Rcout << "ADMM iteration starts" << "\n";
   for (iter = 1; iter < max_iter; iter++) {
     if (iter % 1000 == 0) Rcpp::checkUserInterrupt(); // check if killed
 
     /*************** Primal Updates ***************/
     // primal `theta` update for each column
-    VectorXd adj_mean(m2);
-    for (int i = 0; i < m1; i++) {
+    VectorXd adj_mean(n_rows);
+    for (int i = 0; i < n_cols; i++) {
       // Construct the index vector to extract components from the parameter vectors
       adj_mean = z1_mat.col(i) + u1_mat.col(i);
       VectorXd yw = (y + 2 * rho * (theta2 - u3)) / (2 * rho + 1);
       double rho_w = 2 * rho / (2 * rho + 1);
       // Construct and compute the linear system
       LinearSystem linear_system;
-      linear_system.construct(yw, m2, true, i, false, weights, x_lat, x_long, k, 
+      linear_system.construct(yw, n_rows, true, i, false, weights, x_lat, x_long, k, 
         rho_w, space_tolerance_ratio);
       // Compute the linear system solution
-      VectorXd sol(m2);
+      VectorXd sol(n_rows);
       sol = linear_system.solve(adj_mean);
       // Update the primal parameters
-      for (int j = 0; j < m2; j++) {
-        int idc = i * m2 + j;
+      for (int j = 0; j < n_rows; j++) {
+        int idc = i * n_rows + j;
         theta(idc) = sol(j);
       }
     }
 
     /*************** Auxiliary Updates ***************/
     // auxiliary `theta2` update for each row
-    adj_mean.resize(m1);
-    //sol.resize(m1);
-    for (int j = 0; j < m2; j++) {
+    adj_mean.resize(n_cols);
+    for (int j = 0; j < n_rows; j++) {
       // Construct the linear system
       VectorXd yw = theta + u3;
-      double rho_w = 1 / 2;
-      LinearSystem linear_system;
-      linear_system.construct(yw, m2, true, j, true, weights, x_lat, x_long, k, 
-        rho_w, space_tolerance_ratio);
-      // Compute the linear system solution
+      double rho_w = 0.5; // 1/2
       adj_mean = z2_mat.col(j) + u2_mat.col(j);
-      VectorXd sol2(m1);
-      sol2 = linear_system.solve(adj_mean);
+      LinearSystem linear_system;
+      linear_system.construct(yw, n_rows, true, j, true, weights, x_lat, x_long, k, 
+        rho_w, space_tolerance_ratio);  
+      // Compute the linear system solution
+      VectorXd sol2 = linear_system.solve(adj_mean);
       // Update the auxiliary variable parameters
       theta2_mat.col(j) = sol2;
-      for (int i = 0; i < m1; i++) {
-        int idc = i + j * m1; 
+      for (int i = 0; i < n_cols; i++) {
+        int idc = i + j * n_cols; 
         theta2(idc) = sol2(i);
       }
     }
 
     // auxiliary `z1` and dual `u1` updates for each col
     int idc;
-    VectorXd theta_seg(m2);
-    VectorXd x_seg(m2);
-    VectorXd tmp(m2);
-    for (int i = 0; i < m1; i++) {
-      for (int j = 0; j < m2; j++) {
-        idc = i * m2 + j;
+    VectorXd theta_seg(n_rows);
+    VectorXd x_seg(n_rows);
+    VectorXd tmp(n_rows - k);
+    for (int i = 0; i < n_cols; i++) {
+      for (int j = 0; j < n_rows; j++) { // col i
+        idc = i + j * n_cols;
         theta_seg(j) = theta(idc);
         x_seg(j) = x_lat(idc);
       }
@@ -159,50 +157,57 @@ void admm_single_lambda(int n, const Eigen::VectorXd& y,
       tmp = Dth1_tmp.col(i) - u1_mat.col(i);
       z1_mat.col(i) = tf_dp(tmp, lam / rho);
       // dual update
-      u1_mat.col(i) += z1_mat.col(i) - tmp;
+      u1_mat.col(i) += z1_mat.col(i) - Dth1_tmp.col(i);
     }
 
     // auxiliary `z2` and dual `z2` updates for each row
-    x_seg.resize(m1);
-    VectorXd tmp2(m1);
-    for (int j = 0; j < m2; j++) {
-      for (int i = 0; i < m1; i++) {
-        idc = i + j * m1;
-        x_seg(i) = x_long(idc);
+    VectorXd x_seg2(n_cols);
+    VectorXd tmp2(n_cols - k);
+    for (int j = 0; j < n_rows; j++) {
+      for (int i = 0; i < n_cols; i++) { // row j
+        idc = j * n_cols + i;
+        x_seg2(i) = x_long(idc);
       }
-      Dth2_tmp.col(j) = Dkv(theta2_mat.row(j), k, Rcpp::wrap(x_seg));
+      Dth2_tmp.col(j) = Dkv(theta2_mat.col(j), k, Rcpp::wrap(x_seg2));
       tmp2 = Dth2_tmp.col(j) - u2_mat.col(j);
       z2_mat.col(j) = tf_dp(tmp2, lam / rho);
       // dual update
-      u2_mat.col(j) += z2_mat.col(j) - tmp2;
+      u2_mat.col(j) += z2_mat.col(j) - Dth2_tmp.col(j);
     }
+
     // Dual Update
     u3 += theta - theta2;
+
     // Check for convergence
-    for (int i = 0; i < m1; i++) {
-      for (int j = 0; j < m2; j++)
-        x_seg(j) = x_lat(i * m2 + j);
-      rr1 += (Dth1_tmp.col(i) - z1_mat.col(i)).norm() / (m1 * (m2 - k));
-      ss1 += rho * Dktv(z1_mat.col(i) - z1_mat_old.col(i), k, Rcpp::wrap(x_seg)).norm() / (m1 * (m2 - k));
-      ss2 += rho * Dktv(theta2_mat.col(i) - theta2_mat_old.col(i), k, Rcpp::wrap(x_seg)).norm() / (m1 * (m2 - k));
+    int n_scale = n_cols * (n_rows - k);
+    rr1 = 0, rr2 = 0, ss1 = 0, ss2 = 0, ss3 = 0; // reinitialize the res
+    for (int i = 0; i < n_cols; i++) {
+      for (int j = 0; j < n_rows; j++) {
+        idc = i + j * n_cols;
+        x_seg(j) = x_lat(idc);
+      }
+      rr1 += (Dth1_tmp.col(i) - z1_mat.col(i)).norm() / n_scale;
+      ss1 += rho * Dktv(z1_mat.col(i) - z1_mat_old.col(i), k, Rcpp::wrap(x_seg)).norm() / n_scale;
+      ss2 += rho * Dktv(theta2_mat.col(i) - theta2_mat_old.col(i), k, Rcpp::wrap(x_seg)).norm() / (n_cols * n_rows);
     }
-    for (int j = 0; j < m2; j++) {
-      for (int i = 0; i < m1; i++)
-        x_seg(i) = x_long(i + j * m1);
-      rr2 += (Dth2_tmp.col(j) - z2_mat.col(j)).norm() / (m2 * (m1 - k));
-      ss3 += rho * Dktv(z2_mat.col(j) - z2_mat_old.col(j), k, Rcpp::wrap(x_seg)).norm() / (m2 * (m1 - k));
+    n_scale = n_rows * (n_cols - k);
+    for (int j = 0; j < n_rows; j++) {
+      for (int i = 0; i < n_cols; i++) {
+        idc = i + j * n_cols;
+        x_seg2(i) = x_long(idc);
+      }
+      rr2 += (Dth2_tmp.col(j) - z2_mat.col(j)).norm() / n_scale;
+      ss3 += rho * Dktv(z2_mat.col(j) - z2_mat_old.col(j), k, Rcpp::wrap(x_seg)).norm() / n_scale;
     }
-    if (rr1 < tol && rr2 < tol && ss1 < tol && ss2 < tol && ss3 < tol) 
+    Rcpp::Rcout << "iter " << iter << ": primal residuals: " << rr1+rr2 << "; dual residuals: " << ss1+ss2+ss3 << "\n";
+    Rcpp::Rcout << "dual residuals" << ss1 << "," << ss2 << "," << ss3 << std::endl;
+    if (rr1 + rr2 < tol && ss1 + ss2 + ss3 < tol) 
       break;
     
     // Update:
     z1_mat_old = z1_mat;
     z2_mat_old = z2_mat;
-    theta2_old = theta2;
     theta2_mat_old = theta2_mat;
-    u1_mat_old = u1_mat;
-    u2_mat_old = u2_mat;
-    u3_old = u3;
   }
 }
 

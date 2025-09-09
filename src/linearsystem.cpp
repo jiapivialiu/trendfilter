@@ -39,7 +39,7 @@ void LinearSystem::construct(const Eigen::VectorXd& y, int n_row,
 
   // Extract the segment of signals, weights, and locations according to idx
   for (int i = 0; i < n; i++) {
-    int idc = per_row ? path_id * n_row + i : path_id + i * n_row;
+    int idc = per_row ? path_id * n_col + i : path_id + i * n_col;
     if (idc < 0 || idc >= n_col * n_row) {
       throw std::invalid_argument("Index out of bounds.");
     }
