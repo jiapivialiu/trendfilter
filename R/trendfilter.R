@@ -150,12 +150,14 @@ trendfilter <- function(y,
     y <- (y - ym) / ys
   }
 
+  linear_solver_int <- match(control$admm_control$linear_solver, 
+                              c("sparse_qr", "kalman_filter", "cholesky"))
   out <- admm_lambda_seq(
     xsc, y, wsc, k,
     lambda, nlambda, lambda_max, lambda_min, lambda_min_ratio,
     control$admm_control$max_iter, control$admm_control$rho_scale,
     control$admm_control$tolerance,
-    control$admm_control$linear_solver, c("sparse_qr", "kalman_filter", "cholesky"),
+    linear_solver_int,
     control$admm_control$space_tolerance_ratio
   )
 
